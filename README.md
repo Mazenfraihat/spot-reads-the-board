@@ -1,77 +1,99 @@
-# Spot Whiteboard
+# Spot Reads the Board
 
-CS 5190 Computer Vision group project (Cal Poly Pomona). A Boston Dynamics Spot robot finds a whiteboard, flattens it to a straight-on view, and extracts what's written on it.
+A Boston Dynamics Spot robot looks at a classroom whiteboard, finds it, flattens it to a straight-on view, and reads what is written on it.
 
-- **Mini 1:** conventional CV (edges, contours, homography, lighting correction, thresholding)
-- **Mini 2:** deep learning (board detection + handwriting OCR)
-- **Final:** run both on Spot, compare, write the paper
+Group project for CS 4190/5190 Computer Vision at Cal Poly Pomona (Fall 2026).
 
-## Pipeline
+**[Watch the demo video (with Spot)](https://drive.google.com/file/d/1bykgLJWXtbQPesSHDFlup8vyMRNY3q08/view)** · [Mini-project report (PDF)](docs/miniproject_report_mazen.pdf)
+
+![Pipeline steps](docs/images/pipeline_steps.jpg)
+
+## How it works
 
 ```
-photo → 1. detect board → 2. flatten → 3. reduce glare → 4. find writing → (Mini 2: read text)
+camera frame → 1. find the board → 2. flatten it → 3. fix the lighting → 4. find the writing → 5. read the text (OCR)
 ```
 
-| Step | Starter method | Function in `whiteboard_starter.py` |
+| Step | Method |
+|---|---|
+| 1. Find the board | Edges + contours, then pick the four-sided shape that is the whitest inside (optional YOLOv8 segmentation model first) |
+| 2. Flatten | 4-point homography warp |
+| 3. Fix the lighting | Divide by an estimate of the background light |
+| 4. Find the writing | Adaptive threshold + dilation into line boxes |
+| 5. Read the text | Tesseract on each text region, or Apple Vision on the live camera |
+
+## Results
+
+We could not label real photos by hand, so we built a generator that renders fake whiteboard photos with the exact board corners and the exact ink known (different angles, distances, glare, dim rooms, clutter). A board counts as found if its corners are off by less than 30 px on a 1200 px image.
+
+| Detector | Test photos (16) | Real photos |
 |---|---|---|
-| 1. Detect board | Canny edges + largest 4-sided contour | `detect_board` |
-| 2. Flatten | 4-point homography warp | `flatten` |
-| 3. Reduce glare | Divide by estimated background lighting | `normalize_lighting` |
-| 4. Find writing | Adaptive threshold + dilation into line boxes | `find_writing` |
+| Starter: fixed Canny, biggest shape | 11/16 | — |
+| Whitest-shape detector (Mazen) | **15/16** (30/32 on unseen photos) | 12/19 |
+| + color edges, Hough lines, edge checks (Alana) | 13/16 | **17/19** |
+| Live-camera version with stricter checks (Jairon) | 8/16 | 40/46 accepted, 130 ms per frame |
 
-## Week 1: prototype bake-off
+The later versions trade a few fake-photo wins for fewer mistakes on real photos (walls, projector screens, windows). Run `python evaluate.py <pipeline.py>` to reproduce the test-photo column.
 
-1. **Take 4 whiteboard photos on campus.** Mix: straight, angled, far, glare, messy writing.
-2. **Upload them to the shared Drive folder** using the naming format below.
-3. **Set up and run the starter:**
-   ```bash
-   git clone <repo-url> && cd spot-whiteboard
-   pip install -r requirements.txt
-   # download ALL photos from the shared folder into data/phone_photos/
-   python whiteboard_starter.py data/phone_photos results
-   ```
-4. **Pick ONE step to improve** (see `prototypes/README.md`).
-5. **Fill in your row in `RESULTS.md`** before the next meeting.
+![Starter vs whitest-shape detector](docs/images/detector_comparison.jpg)
 
-## No photos yet? Use the synthetic set
+**On Spot:** board detection runs live on Spot's camera (see the video). Text reading on Spot has not been tested yet.
+
+**Still open:** glare hides some writing (ink recall drops to 0.87–0.97 under bright spots), and the YOLO model was trained on only 13 fake photos.
+
+## Run it
 
 ```bash
-python make_test_photos.py data/synthetic            # 16 photos + ground truth (~30 s)
+pip install -r requirements.txt
+
+# make the 16 test photos + ground truth (~30 s)
+python make_test_photos.py data/synthetic
+
+# run a pipeline on a folder of photos
 python whiteboard_starter.py data/synthetic results
-python evaluate.py whiteboard_starter.py             # scores every step with real numbers
-python evaluate.py prototypes/<you>/<you>_pipeline.py  # compare yours
+python prototypes/mazen/mazen_pipeline.py data/synthetic results_mazen
+
+# score a pipeline against ground truth
+python evaluate.py prototypes/mazen/mazen_pipeline.py
 ```
 
-`evaluate.py` scores Step 1 by corner error and Steps 3+4 by ink F1 against the true writing mask, so each person can prove their step improved.
+Live camera (macOS, Apple Vision OCR):
 
-## Photo naming
-
+```bash
+cd prototypes/Jairon
+python3 live_camera.py          # press E to extract and read the board, Q to quit
+python3 -m unittest discover -p 'test_*.py'
 ```
-name_##_tags.jpg
-```
 
-- `name`: your first name, lowercase
-- `##`: 01–04
-- `tags`: underscores between conditions, from this list:
-  `straight`, `angle30`, `angle45`, `angle60`, `close`, `far`, `glare`, `dim`, `messy`, `clean`, `colored`, `partial`, `clutter`
-
-Examples: `mazen_01_straight_clean.jpg`, `mazen_02_angle45_glare.jpg`, `mazen_03_far_messy.jpg`
+OCR in the photo pipeline needs Tesseract (`brew install tesseract` and `pip install pytesseract`). The YOLO detector needs `pip install ultralytics` and trained weights (`prototypes/mazen/train_whiteboard_seg.py`); without them it falls back to the CV detector.
 
 ## Repo layout
 
 ```
-whiteboard_starter.py    shared baseline everyone runs
-requirements.txt
-data/phone_photos/       put photos here (not committed — they live in Drive)
-results/                 script output (not committed)
-prototypes/<name>/       your improved version of one step
-make_test_photos.py      synthetic photos + ground truth
-evaluate.py              scores a pipeline against ground truth
-RESULTS.md               comparison table for the meeting
+whiteboard_starter.py          shared baseline (Mini 1)
+make_test_photos.py            fake photos + ground truth
+evaluate.py                    scores any pipeline against ground truth
+prototypes/mazen/              whitest-shape detector; OCR step + YOLO detector (Jimmy)
+prototypes/alana/              detection tuned for real photos
+prototypes/Jairon/             live camera, Apple Vision OCR, tests
+datasets/whiteboard-seg/       YOLO segmentation data (from the fake photos)
+docs/                          report and figures
 ```
 
-## Rules
+## Team
 
-- Don't edit `whiteboard_starter.py` directly. Copy it into `prototypes/<name>/`.
-- Don't commit photos or results images. They're in `.gitignore`.
-- Work on a branch named after you, then open a pull request.
+| Member | Part |
+|---|---|
+| Mazen Fraihat | Project setup, starter pipeline, test-photo generator, evaluator, whitest-shape detector |
+| Alana Dubie | Board detection on real photos |
+| Jairon Caicedo | Live camera, Apple Vision OCR, running it on Spot |
+| Hung Anh (Jimmy) Ho | Tesseract OCR, YOLOv8 segmentation detector |
+| Moises A. Santander | Problem breakdown, results, final report |
+
+## Photo naming (for new photos)
+
+```
+name_##_tags.jpg     e.g. mazen_02_angle45_glare.jpg
+```
+
+Tags: `straight`, `angle30`, `angle45`, `angle60`, `close`, `far`, `glare`, `dim`, `messy`, `clean`, `colored`, `partial`, `clutter`. Photos live in the shared Drive folder, not in git.
