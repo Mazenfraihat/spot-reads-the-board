@@ -2,6 +2,7 @@
 data/phone_photos/*
 !data/phone_photos/.gitkeep
 data/spot_images/*
+data/camera_samples/
 data/synthetic/
 
 # Script output
