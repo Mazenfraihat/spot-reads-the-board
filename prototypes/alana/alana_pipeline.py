@@ -151,7 +151,8 @@ def line_candidates(thin, shape):
     # merge collinear segments into lines. horizontal: y = tan(ang)*(x - w/2) + off
     #                                      vertical:   x = tan(ang)*(y - h/2) + off
     horiz, vert = [], []                                   # each entry: [angle, offset, total_length]
-    for x1, y1, x2, y2 in segs[:, 0]:
+    # Accept both (N, 1, 4) and (N, 4) OpenCV line arrays.
+    for x1, y1, x2, y2 in segs.reshape(-1, 4):
         dx, dy = float(x2 - x1), float(y2 - y1)
         L = float(np.hypot(dx, dy))
         if abs(dx) >= abs(dy):
