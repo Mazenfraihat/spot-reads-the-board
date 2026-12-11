@@ -6,7 +6,7 @@ Group project for CS 4190/5190 Computer Vision at Cal Poly Pomona (Fall 2026).
 
 **[Watch the demo video (with Spot)](https://drive.google.com/file/d/1bykgLJWXtbQPesSHDFlup8vyMRNY3q08/view)**
 
-![Pipeline steps](docs/images/pipeline_steps.jpg)
+![Pipeline on a real classroom photo](docs/images/pipeline_steps.jpg)
 
 ## How it works
 
@@ -24,22 +24,28 @@ camera frame → 1. find the board → 2. flatten it → 3. fix the lighting →
 
 ## Results
 
-We could not label real photos by hand, so we built a generator that renders fake whiteboard photos with the exact board corners and the exact ink known (different angles, distances, glare, dim rooms, clutter). A board counts as found if its corners are off by less than 30 px on a 1200 px image.
+Real classroom photos taken by the team on campus:
 
-| Detector | Test photos (16) | Real photos |
+![Starter vs whitest shape vs final, on real photos](docs/images/real_detector_comparison.jpg)
+
+| Detector | Real photos (19) | Synthetic test photos (16) |
 |---|---|---|
-| Starter: fixed Canny, biggest shape | 11/16 | — |
-| Whitest-shape detector (Mazen) | **15/16** (30/32 on unseen photos) | 12/19 |
-| + color edges, Hough lines, edge checks (Alana) | 13/16 | **17/19** |
-| Live-camera version with stricter checks (Jairon) | 8/16 | 40/46 accepted, 130 ms per frame |
+| Starter: fixed Canny, biggest shape | — | 11/16 |
+| Whitest-shape detector (Mazen) | 12/19 | **15/16** (30/32 on unseen photos) |
+| + color edges, Hough lines, edge checks (Alana) | **17/19** | 13/16 |
+| Live-camera version with stricter checks (Jairon) | 40/46 accepted, 130 ms per frame | 8/16 |
 
-The later versions trade a few fake-photo wins for fewer mistakes on real photos (walls, projector screens, windows). Run `python evaluate.py <pipeline.py>` to reproduce the test-photo column.
-
-![Starter vs whitest-shape detector](docs/images/detector_comparison.jpg)
+The synthetic photos come from `make_test_photos.py`, which renders boards with known corners and ink so each step can be scored exactly (`python evaluate.py <pipeline.py>`). Real photos are harder: walls, projector screens, and windows are also white, so the later versions give up a few synthetic wins to make fewer mistakes on real rooms.
 
 **On Spot:** board detection runs live on Spot's camera (see the video). Text reading on Spot has not been tested yet.
 
-**Still open:** glare hides some writing (ink recall drops to 0.87–0.97 under bright spots), and the YOLO model was trained on only 13 fake photos.
+**OCR:** on the top photo, Tesseract reads "Whiteboard" and "Notes" correctly but reads "Scan" as "Sean". Handwriting is still the weak spot.
+
+**YOLO:** the segmentation model was trained on only 13 synthetic photos, so it is optional and the CV detector is the fallback.
+
+**Still fails:** glass boards with glare from ceiling lights. No version finds the board in this photo:
+
+![Glass board with glare](docs/images/still_fails_glass_glare.jpg)
 
 ## Run it
 
@@ -71,12 +77,12 @@ OCR in the photo pipeline needs Tesseract (`brew install tesseract` and `pip ins
 
 ```
 whiteboard_starter.py          shared baseline (Mini 1)
-make_test_photos.py            fake photos + ground truth
+make_test_photos.py            synthetic photos + ground truth
 evaluate.py                    scores any pipeline against ground truth
 prototypes/mazen/              whitest-shape detector; OCR step + YOLO detector (Jimmy)
 prototypes/alana/              detection tuned for real photos
 prototypes/Jairon/             live camera, Apple Vision OCR, tests
-datasets/whiteboard-seg/       YOLO segmentation data (from the fake photos)
+datasets/whiteboard-seg/       YOLO segmentation data (from the synthetic photos)
 docs/                          figures, week-1 bake-off notes
 ```
 
