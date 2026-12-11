@@ -77,7 +77,7 @@ prototypes/mazen/              whitest-shape detector; OCR step + YOLO detector 
 prototypes/alana/              detection tuned for real photos
 prototypes/Jairon/             live camera, Apple Vision OCR, tests
 datasets/whiteboard-seg/       YOLO segmentation data (from the fake photos)
-docs/                          report and figures
+docs/                          report, figures, week-1 bake-off notes
 ```
 
 ## Team

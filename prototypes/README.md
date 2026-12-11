@@ -37,4 +37,4 @@ Compare `results/` (starter) with `results_<yourname>/` (yours) photo by photo.
 
 ## What to bring to the meeting
 
-Fill in your row in `../RESULTS.md`: which step, your idea, which photos it fixed, which it broke.
+Fill in your row in `../docs/week1/RESULTS.md`: which step, your idea, which photos it fixed, which it broke.
