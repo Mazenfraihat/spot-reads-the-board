@@ -4,7 +4,7 @@ A Boston Dynamics Spot robot looks at a classroom whiteboard, finds it, flattens
 
 Group project for CS 4190/5190 Computer Vision at Cal Poly Pomona (Fall 2026).
 
-**[Watch the demo video (with Spot)](https://drive.google.com/file/d/1bykgLJWXtbQPesSHDFlup8vyMRNY3q08/view)** · [Mini-project report (PDF)](docs/miniproject_report_mazen.pdf)
+**[Watch the demo video (with Spot)](https://drive.google.com/file/d/1bykgLJWXtbQPesSHDFlup8vyMRNY3q08/view)**
 
 ![Pipeline steps](docs/images/pipeline_steps.jpg)
 
@@ -77,7 +77,7 @@ prototypes/mazen/              whitest-shape detector; OCR step + YOLO detector 
 prototypes/alana/              detection tuned for real photos
 prototypes/Jairon/             live camera, Apple Vision OCR, tests
 datasets/whiteboard-seg/       YOLO segmentation data (from the fake photos)
-docs/                          report, figures, week-1 bake-off notes
+docs/                          figures, week-1 bake-off notes
 ```
 
 ## Team
